@@ -1,0 +1,13 @@
+@prefix fix: <https://w3id.org/gufo-harness-fixture#> .
+@prefix gufo: <http://purl.org/nemo/gufo#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://w3id.org/gufo-harness-fixture#> a owl:Ontology ;
+    owl:imports <http://purl.org/nemo/gufo#> ;
+    rdfs:label "harness smoke" .
+
+# Imports gUFO only. This class is a new IRI in the fixture namespace.
+fix:Document a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:Object ;
+    rdfs:label "document" .
