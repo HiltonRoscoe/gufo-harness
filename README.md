@@ -1,14 +1,16 @@
 # gUFO harness
 
-Shared gate for a gUFO specification ontology. A spec repository depends on this library.
+Shared gate for a gUFO specification ontology. A spec repository depends on this library and keeps its own modules, clause map, coverage registry, and competency questions.
+
+Version 0.1.0-SNAPSHOT. Java 25. OWL API 5.1.20, HermiT 1.4.5.519, Jena 4.10.0.
 
 ## Modules
 
 | Artifact | Role |
 |---|---|
-| `org.gufo:gufo-harness` | Profile, HermiT, SHACL, competency questions, coverage, publication check. Bundles gUFO 1.0.0 and the gUFO SHACL shapes. |
-| `org.gufo:gufo-harness-pdf` | PDF text extraction. Use it when the edition is a PDF. |
-| `org.gufo:gufo-harness-html` | HTML and XML text extraction. Use it when the edition is HTML or XML. |
+| `com.hiltonroscoe.gufo:gufo-harness` | Profile, HermiT, SHACL, competency questions, coverage, publication check. Bundles gUFO 1.0.0 and the gUFO SHACL shapes. |
+| `com.hiltonroscoe.gufo:gufo-harness-pdf` | PDF text extraction. Use it when the edition is a PDF. |
+| `com.hiltonroscoe.gufo:gufo-harness-html` | HTML and XML text extraction. Use it when the edition is HTML or XML. |
 
 Install locally before a new spec can resolve the dependency:
 
@@ -20,11 +22,11 @@ Install locally before a new spec can resolve the dependency:
 
 How the family stereotypes a class is [docs/gufo-use-rules.md](docs/gufo-use-rules.md).
 
-`org.gufo.harness.gate.Gate` takes the ontology IRI, the Turtle files, the support ontologies, the shape files, the competency questions, and an optional `CoverageSpec`. `Bundled.gufoOntology()` and `Bundled.gufoShapes()` are the packaged gUFO files. `Gate.withGufo` maps `http://purl.org/nemo/gufo#` to a file you pass, usually `Bundled.gufoOntology()`.
+`com.hiltonroscoe.gufo.harness.gate.Gate` takes the ontology IRI, the Turtle files, the support ontologies, the shape files, the competency questions, and an optional `CoverageSpec`. `Bundled.gufoOntology()` and `Bundled.gufoShapes()` are the packaged gUFO files. `Gate.withGufo` maps `http://purl.org/nemo/gufo#` to a file you pass, usually `Bundled.gufoOntology()`.
 
 The ontology IRI is mapped to the first Turtle file so `owl:imports` resolves offline. Put the T-box first and the A-boxes after it.
 
-Coverage terms come from `org.gufo:gufo-coverage`. `CoverageVocabulary` reads that jar, and the term namespace is `https://w3id.org/gufo-coverage#`. Manifest and registry individuals stay in the specification namespace and use the local-name form `Coverage-`. `addressedBy` names a term of the specification ontology. A reasoned module declares `clauseNumber` at the coverage IRI and does not import the vocabulary.
+Coverage terms come from `com.hiltonroscoe.gufo:gufo-coverage`. `CoverageVocabulary` reads that jar, and the term namespace is `https://hiltonroscoe.com/ns/gufo/coverage#`: `Clause`, `clauseNumber`, `isLeaf`, `owningPhase`, `numericLimit`, `ClauseCoverage`, `status`, `addressedBy`, `shaclValidatedBy`, `termEncodedBy`, `regexEncodedBy`, and `nonAxiomatizationRationale`. Manifest and registry individuals stay in the specification namespace and use the local-name form `Coverage-`. `addressedBy` names a term of the specification ontology. A reasoned module declares `clauseNumber` at the coverage IRI and does not import the vocabulary.
 
 The closed status set is `encoded`, `shacl-encoded`, `term-encoded`, `regex-encoded`, `not-applicable`, and `recorded`.
 
@@ -42,7 +44,7 @@ Glossary generation, content-model automata, and infoset lowering stay in the sp
 
 ## Extraction
 
-`org.gufo.harness.pdf.PdfExtractor` reads a PDF path and reports whether a text layer is present. `org.gufo.harness.html.MarkupExtractor` reads an HTML or XML path chosen by the caller and does not fetch an external DTD. Neither module chooses filenames for a standard.
+`com.hiltonroscoe.gufo.harness.pdf.PdfExtractor` reads a PDF path and reports whether a text layer is present. `com.hiltonroscoe.gufo.harness.html.MarkupExtractor` reads an HTML or XML path chosen by the caller and does not fetch an external DTD. Neither module chooses filenames for a standard.
 
 ## What stays in the spec repository
 

@@ -1,6 +1,6 @@
 # gUFO use rules
 
-These rules are the readings the `gufo-*` ontologies implement. A row matches an axiom a gate has accepted. gUFO is version 1.0.0, IRI `http://purl.org/nemo/gufo#`. The shared publication ontology is `https://w3id.org/gufo-markup#`, prefix `markup`.
+These rules are the readings the `gufo-*` ontologies implement. A row matches an axiom a gate has accepted. gUFO is version 1.0.0, IRI `http://purl.org/nemo/gufo#`. The shared publication ontology is `https://hiltonroscoe.com/ns/gufo/markup#`, prefix `markup`.
 
 ## How to read a gUFO class
 
@@ -96,11 +96,11 @@ XML elements stay XML elements. They do not subclass SGML elements. XPath nodes 
 
 Citation of another standard is the referenced-publication Role on the one publication individual. Do not mint a second Kind, and do not mint a second individual, for the same edition. Citing modules do not import the markup A-box. They `owl:sameAs` the markup individual or re-assert its type in their own A-box.
 
-A gate that loads a module which uses markup classes maps `https://w3id.org/gufo-markup#` to `gufo-markup/ontology/foundational.ttl` as a `SupportOntology`. When that module is not the first ontology file, the same Turtle file is also in the ontology file list. The OWL API resolves imports through those mappers at load time. An import axiom added after load is not resolved. Jena does not follow `owl:imports` on its own, so support files that the shapes must see are read into the Jena graph as well.
+A gate that loads a module which uses markup classes maps `https://hiltonroscoe.com/ns/gufo/markup#` to `gufo-markup/ontology/foundational.ttl` as a `SupportOntology`. When that module is not the first ontology file, the same Turtle file is also in the ontology file list. The OWL API resolves imports through those mappers at load time. An import axiom added after load is not resolved. Jena does not follow `owl:imports` on its own, so support files that the shapes must see are read into the Jena graph as well.
 
 Ordered lists stay on the Collections Ontology. SGML model groups and element content use `co:List`. A `gufo:Collection` is for members that share one role and need no order. Grove membership of a grove in a hypergrove is that case.
 
-A reasoned module does not import `https://w3id.org/gufo-coverage#`. It declares `cov:clauseNumber` in the module. Manifest and registry individuals stay in the specification namespace. Coverage status is one of `encoded`, `shacl-encoded`, `term-encoded`, `regex-encoded`, `not-applicable`, and `recorded`. Do not hand-edit `coverage.ttl`. Regenerate it from the generator when the generator is the source.
+A reasoned module does not import `https://hiltonroscoe.com/ns/gufo/coverage#`. It declares `cov:clauseNumber` in the module. Manifest and registry individuals stay in the specification namespace. Coverage status is one of `encoded`, `shacl-encoded`, `term-encoded`, `regex-encoded`, `not-applicable`, and `recorded`. Do not hand-edit `coverage.ttl`. Regenerate it from the generator when the generator is the source.
 
 A class left without a gUFO stereotype needs a mapping-policy comment that says why. The SGML modules that already use this escape are the instance-syntax containers: prolog, other prolog, document instance set, tags, content, attribute specifications, references, processing instructions, system data, and `sgml:Esis`, plus the DTD-subset containers in the declarative core. New classes do not use that escape. IDREF is mapped.
 
