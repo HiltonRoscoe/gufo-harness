@@ -43,9 +43,10 @@ import java.util.TreeSet;
 /**
  * Validation gate for one gUFO specification ontology.
  * <p>
- * The five checks, in order, are the OWL 2 DL profile, HermiT consistency and
- * coherence, SHACL on the asserted graph, SPARQL competency questions on the
- * materialized graph, and clause coverage when a {@link CoverageSpec} is supplied.
+ * The checks, in order, are the OWL 2 DL profile, HermiT consistency and
+ * coherence, SHACL on the asserted graph, the gUFO use-rules audit on the
+ * asserted graph, SPARQL competency questions on the materialized graph, and
+ * clause coverage when a {@link CoverageSpec} is supplied.
  * Turtle files are unioned. Jena does not follow {@code owl:imports}, so every
  * ontology file and every support file is read explicitly. The OWL API resolves
  * imports through the support-ontology IRI map and, unless a support ontology
@@ -114,9 +115,11 @@ public final class Gate {
         var profileResult = checkProfile(ontology);
         var reasonerResult = checkReasoner(ontology);
         var shaclResult = runShacl();
+        // Asserted graph. Competency questions below add inferred axioms to this ontology.
+        var useRulesResult = new GateResult.UseRulesResult(UseRulesAudit.check(ontology));
         var cqResults = runCompetencyQuestions(manager, ontology);
         var coverageResult = coverage == null ? null : runCoverage();
-        return new GateResult(profileResult, reasonerResult, shaclResult, cqResults, coverageResult);
+        return new GateResult(profileResult, reasonerResult, shaclResult, useRulesResult, cqResults, coverageResult);
     }
 
     /**

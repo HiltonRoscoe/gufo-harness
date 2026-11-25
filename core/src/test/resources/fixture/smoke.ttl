@@ -7,7 +7,9 @@
     owl:imports <http://purl.org/nemo/gufo#> ;
     rdfs:label "harness smoke" .
 
-# Imports gUFO only. This class is a new IRI in the fixture namespace.
+# Imports gUFO only. A document is a functional complex, so this class does not
+# use gufo:Object as its direct parent.
 fix:Document a owl:Class , gufo:Kind ;
-    rdfs:subClassOf gufo:Object ;
-    rdfs:label "document" .
+    rdfs:subClassOf gufo:FunctionalComplex ;
+    rdfs:label "document" ;
+    rdfs:comment "A document is a functional complex." .

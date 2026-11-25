@@ -1,0 +1,16 @@
+@prefix fix: <https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> .
+@prefix gufo: <http://purl.org/nemo/gufo#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> a owl:Ontology ;
+    owl:imports <http://purl.org/nemo/gufo#> ;
+    rdfs:label "missing stereotype" .
+
+fix:Document a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:FunctionalComplex ;
+    rdfs:comment "A document is a functional complex."@en .
+
+fix:BasicDocument a owl:Class ;
+    rdfs:subClassOf fix:Document ;
+    rdfs:comment "A basic document. The stereotype is not copied from the parent."@en .

@@ -1,0 +1,26 @@
+@prefix fix: <https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> .
+@prefix gufo: <http://purl.org/nemo/gufo#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> a owl:Ontology ;
+    owl:imports <http://purl.org/nemo/gufo#> ;
+    rdfs:label "quality without hasQualityValue" .
+
+fix:Attribute a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:IntrinsicMode ;
+    rdfs:comment "An attribute is an intrinsic mode."@en .
+
+fix:AttributeValue a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:Quality ;
+    rdfs:comment "The scalar value of an attribute."@en .
+
+fix:valueInheresIn a owl:ObjectProperty ;
+    rdfs:subPropertyOf gufo:inheresIn ;
+    rdfs:domain fix:AttributeValue ;
+    rdfs:range fix:Attribute .
+
+fix:hasAttributeValue a owl:DatatypeProperty ;
+    rdfs:domain fix:Attribute ;
+    rdfs:range xsd:string .

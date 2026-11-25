@@ -10,6 +10,7 @@ public record GateResult(
         ProfileResult profile,
         ReasonerResult reasoner,
         ShaclResult shacl,
+        UseRulesResult useRules,
         List<CqResult> competencyQuestions,
         CoverageResult coverage
 ) {
@@ -18,6 +19,7 @@ public record GateResult(
         return profile.passed()
                 && reasoner.passed()
                 && shacl.passed()
+                && useRules.passed()
                 && competencyQuestions.stream().allMatch(CqResult::passed)
                 && coverageOk;
     }
@@ -28,6 +30,7 @@ public record GateResult(
         sb.append("  ").append(profile).append('\n');
         sb.append("  ").append(reasoner).append('\n');
         sb.append("  ").append(shacl).append('\n');
+        sb.append("  ").append(useRules).append('\n');
         sb.append("  --- Competency Questions ---\n");
         for (var cq : competencyQuestions) {
             sb.append("  ").append(cq).append('\n');
@@ -69,6 +72,26 @@ public record GateResult(
                 detail += ", unsatisfiable=" + unsatisfiableClasses;
             }
             return "HermiT: %s (%s)".formatted(label, detail);
+        }
+    }
+
+    /**
+     * gUFO use-rules audit of the asserted graph. A violation is one checked
+     * class breaking one rule in {@code docs/gufo-use-rules.md}.
+     */
+    public record UseRulesResult(List<String> violations) {
+        public boolean passed() {
+            return violations.isEmpty();
+        }
+
+        @Override
+        public String toString() {
+            if (violations.isEmpty()) {
+                return "gUFO use rules: PASS";
+            }
+            var detail = new StringBuilder("gUFO use rules: FAIL (" + violations.size() + " violations)\n");
+            violations.stream().limit(12).forEach(v -> detail.append("  ").append(v).append('\n'));
+            return detail.toString();
         }
     }
 

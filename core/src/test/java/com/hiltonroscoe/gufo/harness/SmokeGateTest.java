@@ -17,11 +17,14 @@ class SmokeGateTest {
     void bundledGufoPassesTheGateOnOneKind() throws Exception {
         Path ontology = Path.of("src/test/resources/fixture/smoke.ttl");
         var cqs = List.of(
-                new CqSpec("kind-of-object", """
+                new CqSpec("functional-complex", """
                         PREFIX gufo: <http://purl.org/nemo/gufo#>
                         PREFIX fix: <https://hiltonroscoe.com/ns/gufo/harness-fixture#>
                         PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
-                        ASK WHERE { fix:Document rdfs:subClassOf gufo:Object }
+                        ASK WHERE {
+                            fix:Document rdfs:subClassOf gufo:FunctionalComplex .
+                            gufo:FunctionalComplex rdfs:subClassOf gufo:Object
+                        }
                         """, 1),
                 new CqSpec("one-kind", """
                         PREFIX gufo: <http://purl.org/nemo/gufo#>

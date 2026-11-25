@@ -1,9 +1,7 @@
-// Lists named classes that subclass an event or a situation without the
-// matching gUFO stereotype, and named classes that subclass a Kind without
-// SubKind, Role, Phase, or another settled stereotype.
-// Usage: node scripts/stereotype-audit.mjs <ontology-dir> [<more dirs>]
-// Text scan. Confirm each reported line before adding a stereotype.
+// Text scan of Turtle. It lists classes and does not fail a build.
+// The failing audit is UseRulesAudit, which Gate runs.
 // See docs/gufo-use-rules.md.
+// Usage: node scripts/stereotype-audit.mjs <ontology-dir> [<more dirs>]
 import fs from "node:fs";
 import path from "node:path";
 
