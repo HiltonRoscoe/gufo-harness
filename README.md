@@ -26,6 +26,8 @@ How the family stereotypes a class is [docs/gufo-use-rules.md](docs/gufo-use-rul
 
 The ontology IRI is mapped to the first Turtle file so `owl:imports` resolves offline. Put the T-box first and the A-boxes after it.
 
+A module that uses markup classes maps `https://hiltonroscoe.com/ns/gufo/markup#` to the sibling checkout `gufo-markup/ontology/foundational.ttl` as a `SupportOntology`. A citation-record module maps `https://hiltonroscoe.com/ns/gufo/citation#` the same way. `CitationVocabulary.ontologyFile()` is the sibling checkout `gufo-citation/ontology/gufo-citation.ttl`, pinned in `ci/upstream.lock`. Pass that path as a `SupportOntology`. `SimpleIRIMapper` loads the file for `owl:imports`. A reasoned spine does not import the citation vocabulary.
+
 Coverage terms come from `com.hiltonroscoe.gufo:gufo-coverage`. `CoverageVocabulary` reads that jar, and the term namespace is `https://hiltonroscoe.com/ns/gufo/coverage#`: `Clause`, `clauseNumber`, `isLeaf`, `owningPhase`, `numericLimit`, `ClauseCoverage`, `status`, `addressedBy`, `shaclValidatedBy`, `termEncodedBy`, `regexEncodedBy`, and `nonAxiomatizationRationale`. Manifest and registry individuals stay in the specification namespace and use the local-name form `Coverage-`. `addressedBy` names a term of the specification ontology. A reasoned module declares `clauseNumber` at the coverage IRI and does not import the vocabulary.
 
 The closed status set is `encoded`, `shacl-encoded`, `term-encoded`, `regex-encoded`, `not-applicable`, and `recorded`.

@@ -98,6 +98,8 @@ Citation of another standard is the referenced-publication Role on the one publi
 
 A gate that loads a module which uses markup classes maps `https://hiltonroscoe.com/ns/gufo/markup#` to `gufo-markup/ontology/foundational.ttl` as a `SupportOntology`. When that module is not the first ontology file, the same Turtle file is also in the ontology file list. The OWL API resolves imports through those mappers at load time. An import axiom added after load is not resolved. Jena does not follow `owl:imports` on its own, so support files that the shapes must see are read into the Jena graph as well.
 
+A gate that loads a citation-record module maps `https://hiltonroscoe.com/ns/gufo/citation#` to `gufo-citation/ontology/gufo-citation.ttl` as a `SupportOntology`. `CitationVocabulary.ontologyFile()` is that sibling checkout. The pin is the `gufo-citation` line in `ci/upstream.lock`. A reasoned spine does not import this ontology.
+
 Ordered lists stay on the Collections Ontology. SGML model groups and element content use `co:List`. A `gufo:Collection` is for members that share one role and need no order. Grove membership of a grove in a hypergrove is that case.
 
 A reasoned module does not import `https://hiltonroscoe.com/ns/gufo/coverage#`. It declares `cov:clauseNumber` in the module. Manifest and registry individuals stay in the specification namespace. Coverage status is one of `encoded`, `shacl-encoded`, `term-encoded`, `regex-encoded`, `not-applicable`, and `recorded`. Do not hand-edit `coverage.ttl`. Regenerate it from the generator when the generator is the source.
