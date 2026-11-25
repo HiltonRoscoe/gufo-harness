@@ -1,0 +1,21 @@
+@prefix fix: <https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> .
+@prefix gufo: <http://purl.org/nemo/gufo#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+skos:definition a owl:AnnotationProperty .
+
+<https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> a owl:Ontology ;
+    owl:imports <http://purl.org/nemo/gufo#> ;
+    rdfs:label "process gloss typed as an object" .
+
+fix:SdifPacker a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:Object ;
+    rdfs:comment "No finer gUFO class applies: this comment would excuse a program, and it does not excuse a process."@en ;
+    skos:definition "A process that packs a document into an interchange format."@en .
+
+fix:AuxiliaryProcess a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:Object ;
+    rdfs:comment "No finer gUFO class applies: not a functional complex, a collection, or a quantity."@en ;
+    skos:definition "A process, other than the engine, that a storage manager invokes."@en .

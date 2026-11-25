@@ -1,0 +1,12 @@
+@prefix fix: <https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> .
+@prefix gufo: <http://purl.org/nemo/gufo#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> a owl:Ontology ;
+    owl:imports <http://purl.org/nemo/gufo#> ;
+    rdfs:label "stereotype does not match the particular" .
+
+fix:Traversal a owl:Class , gufo:EventType ;
+    rdfs:subClassOf gufo:FunctionalComplex ;
+    rdfs:comment "Traversal of a link, stereotyped as an event while the particular is an object."@en .

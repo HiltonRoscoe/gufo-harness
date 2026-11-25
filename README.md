@@ -8,7 +8,7 @@ Version 0.1.0-SNAPSHOT. Java 25. OWL API 5.1.20, HermiT 1.4.5.519, Jena 4.10.0.
 
 | Artifact | Role |
 |---|---|
-| `com.hiltonroscoe.gufo:gufo-harness` | Profile, HermiT, SHACL, competency questions, coverage, publication check. Bundles gUFO 1.0.0 and the gUFO SHACL shapes. |
+| `com.hiltonroscoe.gufo:gufo-harness` | Profile, HermiT, SHACL, gUFO use rules, competency questions, coverage, publication check. Bundles gUFO 1.0.0 and the gUFO SHACL shapes. |
 | `com.hiltonroscoe.gufo:gufo-harness-pdf` | PDF text extraction. Use it when the edition is a PDF. |
 | `com.hiltonroscoe.gufo:gufo-harness-html` | HTML and XML text extraction. Use it when the edition is HTML or XML. |
 
@@ -20,7 +20,7 @@ Install locally before a new spec can resolve the dependency:
 
 ## Gate
 
-How the family stereotypes a class is [docs/gufo-use-rules.md](docs/gufo-use-rules.md).
+How the family stereotypes a class is [docs/gufo-use-rules.md](docs/gufo-use-rules.md). The gate runs that audit on the ontology files of the run and fails when a checked class breaks it. The four checks are the particular and then the stereotype, a quality's use of `gufo:hasQualityValue`, a process gloss that is not an event, and a Kind whose direct parent is `gufo:Object` without a comment that no finer gUFO class applies. `scripts/stereotype-audit.mjs` is a text scan and is not this check. The harness does not vendor sibling specification ontologies, so a violation in one of those ontologies fails the build of that repository when its gate loads the file.
 
 `com.hiltonroscoe.gufo.harness.gate.Gate` takes the ontology IRI, the Turtle files, the support ontologies, the shape files, the competency questions, and an optional `CoverageSpec`. `Bundled.gufoOntology()` and `Bundled.gufoShapes()` are the packaged gUFO files. `Gate.withGufo` maps `http://purl.org/nemo/gufo#` to a file you pass, usually `Bundled.gufoOntology()`.
 
