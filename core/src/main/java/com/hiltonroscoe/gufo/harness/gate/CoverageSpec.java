@@ -21,20 +21,29 @@ import java.nio.file.Path;
  * {@code term-encoded} and {@code regex-encoded} need the glossary and regex files.
  * {@code not-applicable} is only for a leaf marked {@code numericLimit}.
  * {@code recorded} needs a non-blank {@code nonAxiomatizationRationale}.
+ * When a provisions file is supplied, a requirement sentence
+ * ({@code MUST}, {@code MUST NOT}, {@code REQUIRED}, {@code SHALL}, {@code SHALL NOT})
+ * cannot be closed by a boilerplate rationale.
  *
- * @param manifestFile clause manifest
- * @param coverageFile coverage registry
- * @param glossaryFile glossary, or null when the spec has no term-encoded leaves
- * @param regexFile    content-model layer, or null when the spec has no regex-encoded leaves
- * @param phase        owning phase such as {@code P1}, or null for every leaf
+ * @param manifestFile    clause manifest
+ * @param coverageFile    coverage registry
+ * @param glossaryFile    glossary, or null when the spec has no term-encoded leaves
+ * @param regexFile       content-model layer, or null when the spec has no regex-encoded leaves
+ * @param phase           owning phase such as {@code P1}, or null for every leaf
+ * @param provisionsFile  requirement table from the provision extractor, or null to skip that check
  */
 public record CoverageSpec(
         Path manifestFile,
         Path coverageFile,
         Path glossaryFile,
         Path regexFile,
-        String phase
+        String phase,
+        Path provisionsFile
 ) {
+    public CoverageSpec(Path manifestFile, Path coverageFile, Path glossaryFile, Path regexFile, String phase) {
+        this(manifestFile, coverageFile, glossaryFile, regexFile, phase, null);
+    }
+
     public CoverageSpec {
         if (manifestFile == null || coverageFile == null) {
             throw new IllegalArgumentException("manifest and coverage files are required");

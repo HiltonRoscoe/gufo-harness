@@ -12,16 +12,19 @@ public record GateResult(
         ShaclResult shacl,
         UseRulesResult useRules,
         List<CqResult> competencyQuestions,
-        CoverageResult coverage
+        CoverageResult coverage,
+        ReferenceResult reference
 ) {
     public boolean passed() {
         boolean coverageOk = coverage == null || coverage.passed();
+        boolean referenceOk = reference == null || reference.passed();
         return profile.passed()
                 && reasoner.passed()
                 && shacl.passed()
                 && useRules.passed()
                 && competencyQuestions.stream().allMatch(CqResult::passed)
-                && coverageOk;
+                && coverageOk
+                && referenceOk;
     }
 
     public String report() {
@@ -37,6 +40,9 @@ public record GateResult(
         }
         if (coverage != null) {
             sb.append("  ").append(coverage).append('\n');
+        }
+        if (reference != null) {
+            sb.append("  ").append(reference).append('\n');
         }
         return sb.toString();
     }
@@ -115,13 +121,36 @@ public record GateResult(
     /** One competency question. */
     public record CqResult(String id, String query, int expected, int actual) {
         public boolean passed() {
-            return expected == actual;
+            return actual >= 0 && expected == actual;
         }
 
         @Override
         public String toString() {
+            if (actual < 0) {
+                return "CQ[%s]: FAIL (open-world negative does not count)".formatted(id);
+            }
             var label = passed() ? "PASS" : "FAIL";
             return "CQ[%s]: %s (expected=%d, actual=%d)".formatted(id, label, expected, actual);
+        }
+    }
+
+    /**
+     * Shared-owner, alignment-property, and edition-import checks.
+     * A violation is one reference-procedure row the module broke.
+     */
+    public record ReferenceResult(List<String> violations) {
+        public boolean passed() {
+            return violations.isEmpty();
+        }
+
+        @Override
+        public String toString() {
+            if (violations.isEmpty()) {
+                return "Reference procedure: PASS";
+            }
+            var detail = new StringBuilder("Reference procedure: FAIL (" + violations.size() + " violations)\n");
+            violations.stream().limit(12).forEach(v -> detail.append("  ").append(v).append('\n'));
+            return detail.toString();
         }
     }
 

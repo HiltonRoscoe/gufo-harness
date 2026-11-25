@@ -17,6 +17,7 @@ import org.apache.jena.shacl.ValidationReport;
 import org.semanticweb.HermiT.ReasonerFactory;
 import org.semanticweb.owlapi.apibinding.OWLManager;
 import org.semanticweb.owlapi.formats.TurtleDocumentFormat;
+import org.semanticweb.owlapi.io.StringDocumentSource;
 import org.semanticweb.owlapi.model.IRI;
 import org.semanticweb.owlapi.model.OWLClass;
 import org.semanticweb.owlapi.model.OWLDataFactory;
@@ -46,7 +47,8 @@ import java.util.TreeSet;
  * The checks, in order, are the OWL 2 DL profile, HermiT consistency and
  * coherence, SHACL on the asserted graph, the gUFO use-rules audit on the
  * asserted graph, SPARQL competency questions on the materialized graph, and
- * clause coverage when a {@link CoverageSpec} is supplied.
+ * clause coverage when a {@link CoverageSpec} is supplied, and the reference
+ * procedure (shared owner, alignment property, cited edition).
  * Turtle files are unioned. Jena does not follow {@code owl:imports}, so every
  * ontology file and every support file is read explicitly. The OWL API resolves
  * imports through the support-ontology IRI map and, unless a support ontology
@@ -96,36 +98,52 @@ public final class Gate {
     }
 
     public GateResult run() throws Exception {
-        var manager = OWLManager.createOWLOntologyManager();
-        for (var sup : supportOntologies) {
-            manager.getIRIMappers().add(new SimpleIRIMapper(IRI.create(sup.iri()), IRI.create(sup.file().toUri())));
-        }
-        boolean baseMappedBySupport = supportOntologies.stream().anyMatch(s -> s.iri().equals(ontologyIri));
-        if (!baseMappedBySupport) {
-            manager.getIRIMappers().add(new SimpleIRIMapper(
-                    IRI.create(ontologyIri), IRI.create(ontologyFiles.get(0).toUri())));
-        }
+        var temps = new ArrayList<Path>();
+        try {
+            var manager = OWLManager.createOWLOntologyManager();
+            for (var sup : supportOntologies) {
+                manager.getIRIMappers().add(new SimpleIRIMapper(IRI.create(sup.iri()), IRI.create(sup.file().toUri())));
+            }
+            for (String owner : ReferenceAudit.unsatisfiedImports(ontologyFiles, supportOntologies)) {
+                Path empty = Files.createTempFile("gufo-missing-owner-", ".ttl");
+                temps.add(empty);
+                Files.writeString(empty, "<" + owner + "> a <http://www.w3.org/2002/07/owl#Ontology> .\n");
+                manager.getIRIMappers().add(new SimpleIRIMapper(IRI.create(owner), IRI.create(empty.toUri())));
+            }
+            boolean baseMappedBySupport = supportOntologies.stream().anyMatch(s -> s.iri().equals(ontologyIri));
+            if (!baseMappedBySupport) {
+                manager.getIRIMappers().add(new SimpleIRIMapper(
+                        IRI.create(ontologyIri), IRI.create(ontologyFiles.get(0).toUri())));
+            }
 
-        OWLOntology ontology = manager.loadOntologyFromOntologyDocument(ontologyFiles.get(0).toFile());
-        for (int i = 1; i < ontologyFiles.size(); i++) {
-            OWLOntology extra = manager.loadOntologyFromOntologyDocument(ontologyFiles.get(i).toFile());
-            manager.addAxioms(ontology, extra.getAxioms());
-        }
+            OWLOntology ontology = manager.loadOntologyFromOntologyDocument(ontologyFiles.get(0).toFile());
+            for (int i = 1; i < ontologyFiles.size(); i++) {
+                OWLOntology extra = manager.loadOntologyFromOntologyDocument(ontologyFiles.get(i).toFile());
+                manager.addAxioms(ontology, extra.getAxioms());
+            }
 
-        var profileResult = checkProfile(ontology);
-        var reasonerResult = checkReasoner(ontology);
-        var shaclResult = runShacl();
-        // Asserted graph. Competency questions below add inferred axioms to this ontology.
-        var useRulesResult = new GateResult.UseRulesResult(UseRulesAudit.check(ontology));
-        var cqResults = runCompetencyQuestions(manager, ontology);
-        var coverageResult = coverage == null ? null : runCoverage();
-        return new GateResult(profileResult, reasonerResult, shaclResult, useRulesResult, cqResults, coverageResult);
+            var profileResult = checkProfile(ontology);
+            var reasonerResult = checkReasoner(ontology);
+            var shaclResult = runShacl();
+            // Asserted graph. Entailment questions below add inferred axioms to this ontology.
+            var useRulesResult = new GateResult.UseRulesResult(UseRulesAudit.check(ontology));
+            var referenceResult = new GateResult.ReferenceResult(
+                    ReferenceAudit.check(ontologyIri, ontologyFiles, supportOntologies));
+            var cqResults = runCompetencyQuestions(manager, ontology);
+            var coverageResult = coverage == null ? null : runCoverage();
+            return new GateResult(profileResult, reasonerResult, shaclResult, useRulesResult, cqResults,
+                    coverageResult, referenceResult);
+        } finally {
+            for (Path temp : temps) {
+                Files.deleteIfExists(temp);
+            }
+        }
     }
 
     /**
      * Coverage only. The constructor must have been given a {@link CoverageSpec}.
      */
-    public GateResult.CoverageResult runCoverageCheck() {
+    public GateResult.CoverageResult runCoverageCheck() throws Exception {
         if (coverage == null) {
             throw new IllegalStateException("coverage check requires a CoverageSpec");
         }
@@ -171,6 +189,24 @@ public final class Gate {
 
     private List<GateResult.CqResult> runCompetencyQuestions(
             OWLOntologyManager manager, OWLOntology ontology) throws Exception {
+        var asserted = new ArrayList<GateResult.CqResult>();
+        for (var spec : competencyQuestions) {
+            if (spec.openWorldNegative()) {
+                asserted.add(new GateResult.CqResult(spec.id(), spec.sparql(), spec.expectedCount(), -1));
+            } else if ("inconsistency".equals(spec.form())) {
+                boolean inconsistent = spec.probe() != null
+                        && !spec.probe().isBlank()
+                        && probeIsInconsistent(ontology, spec.probe());
+                asserted.add(new GateResult.CqResult(spec.id(), spec.probe() == null ? "" : spec.probe(),
+                        0, inconsistent ? 0 : 1));
+            } else if ("disjoint".equals(spec.form())) {
+                boolean present = assertsDisjoint(ontology, spec.left(), spec.right());
+                asserted.add(new GateResult.CqResult(spec.id(), "", 1, present ? 1 : 0));
+            } else {
+                asserted.add(null);
+            }
+        }
+
         OWLDataFactory df = manager.getOWLDataFactory();
         OWLReasoner reasoner = new ReasonerFactory().createReasoner(ontology);
         Path materializedFile = Files.createTempFile("gufo-harness-materialized-", ".ttl");
@@ -189,7 +225,12 @@ public final class Gate {
         }
         try {
             var results = new ArrayList<GateResult.CqResult>();
-            for (var spec : competencyQuestions) {
+            for (int i = 0; i < competencyQuestions.size(); i++) {
+                if (asserted.get(i) != null) {
+                    results.add(asserted.get(i));
+                    continue;
+                }
+                var spec = competencyQuestions.get(i);
                 Query query = QueryFactory.create(spec.sparql());
                 int actual;
                 try (QueryExecution qexec = QueryExecutionFactory.create(query, model)) {
@@ -212,7 +253,31 @@ public final class Gate {
         }
     }
 
-    private GateResult.CoverageResult runCoverage() {
+    private static boolean probeIsInconsistent(OWLOntology ontology, String probeTurtle) throws Exception {
+        var manager = OWLManager.createOWLOntologyManager();
+        var copy = manager.createOntology();
+        manager.addAxioms(copy, ontology.getAxioms());
+        var probe = manager.loadOntologyFromOntologyDocument(new StringDocumentSource(probeTurtle));
+        manager.addAxioms(copy, probe.getAxioms());
+        OWLReasoner reasoner = new ReasonerFactory().createReasoner(copy);
+        try {
+            return !reasoner.isConsistent();
+        } finally {
+            reasoner.dispose();
+        }
+    }
+
+    private static boolean assertsDisjoint(OWLOntology ontology, String left, String right) {
+        if (left == null || right == null) {
+            return false;
+        }
+        OWLDataFactory df = ontology.getOWLOntologyManager().getOWLDataFactory();
+        OWLClass a = df.getOWLClass(IRI.create(left));
+        OWLClass b = df.getOWLClass(IRI.create(right));
+        return ontology.disjointClassesAxioms(a).anyMatch(axiom -> axiom.getClassExpressions().contains(b));
+    }
+
+    private GateResult.CoverageResult runCoverage() throws Exception {
         Model onto = loadJenaModel();
         Model manifest = read(coverage.manifestFile());
         Model registry = read(coverage.coverageFile());
@@ -222,6 +287,7 @@ public final class Gate {
         }
         Model glossary = readIfPresent(coverage.glossaryFile());
         Model regexLayer = readIfPresent(coverage.regexFile());
+        var requirements = RequirementCoverage.requirementsByClause(coverage.provisionsFile());
 
         boolean global = coverage.global();
         String phase = coverage.phase();
@@ -329,6 +395,8 @@ public final class Gate {
                     boolean rationale = re.rationales.stream().anyMatch(r -> !r.isBlank());
                     if (!rationale) {
                         invalid.add(n + " (recorded; rationale missing)");
+                    } else if (RequirementCoverage.boilerplateOnRequirement(n, re.rationales, requirements)) {
+                        invalid.add(n + " (recorded; requirement closed by a boilerplate rationale)");
                     }
                 }
                 default -> invalid.add(n + " (unknown status: " + re.status + ")");
