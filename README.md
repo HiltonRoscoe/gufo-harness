@@ -24,6 +24,12 @@ How the family stereotypes a class is [docs/gufo-use-rules.md](docs/gufo-use-rul
 
 `com.hiltonroscoe.gufo.harness.gate.Gate` takes the ontology IRI, the Turtle files, the support ontologies, the shape files, the competency questions, and an optional `CoverageSpec`. `Bundled.gufoOntology()` and `Bundled.gufoShapes()` are the packaged gUFO files. `Gate.withGufo` maps `http://purl.org/nemo/gufo#` to a file you pass, usually `Bundled.gufoOntology()`.
 
+The reference check fails the run when a module imports `https://hiltonroscoe.com/ns/gufo/grove#`, `https://hiltonroscoe.com/ns/gufo/xdm#`, `https://hiltonroscoe.com/ns/gufo/xpath-functions#`, or `https://hiltonroscoe.com/ns/gufo/serialization#` unless that IRI is a support ontology whose file declares a class in the namespace. Declaring one of those classes in the specification namespace fails. Asserting an individual of such a class fails while the owner is missing. A comment that says the owner does not exist yet cannot share a file with the import. The only alignment property is `https://hiltonroscoe.com/ns/gufo/markup#alignsWith`, and only the markup ontology declares it. A `cit:citedEdition` that differs from `cit:modeledEdition` is not an `owl:imports` of that ontology. The citation terms are `https://hiltonroscoe.com/ns/gufo/citation#`.
+
+Competency questions are a Turtle catalog at `https://hiltonroscoe.com/ns/gufo/cq#`, read by `CqCatalog`. An entailment whose expected count is zero does not pass: a negative is either an inconsistency probe (`CqSpec.inconsistency`, assert the forbidden individual and expect HermiT to fail) or an asserted `owl:disjointWith` (`CqSpec.disjoint`). `SiblingOntology.require` fails when the sibling file is missing.
+
+`ProvisionExtractor` reads a pinned HTML or plain-text edition into a section tree, production identifiers, and requirement sentences. It does not assign a phase or a stereotype. Pass `CoverageSpec`'s provisions file as the extractor's requirements table. A recorded `MUST`, `MUST NOT`, `REQUIRED`, `SHALL`, or `SHALL NOT` whose rationale is boilerplate (`not an axiomatizable concept`, `not axiomatized as an ontology element`, `motivational/informative`, `recorded elsewhere`) fails the coverage check.
+
 The ontology IRI is mapped to the first Turtle file so `owl:imports` resolves offline. Put the T-box first and the A-boxes after it.
 
 Coverage terms come from `com.hiltonroscoe.gufo:gufo-coverage`. `CoverageVocabulary` reads that jar, and the term namespace is `https://hiltonroscoe.com/ns/gufo/coverage#`: `Clause`, `clauseNumber`, `isLeaf`, `owningPhase`, `numericLimit`, `ClauseCoverage`, `status`, `addressedBy`, `shaclValidatedBy`, `termEncodedBy`, `regexEncodedBy`, and `nonAxiomatizationRationale`. Manifest and registry individuals stay in the specification namespace and use the local-name form `Coverage-`. `addressedBy` names a term of the specification ontology. A reasoned module declares `clauseNumber` at the coverage IRI and does not import the vocabulary.
@@ -44,7 +50,7 @@ Glossary generation, content-model automata, and infoset lowering stay in the sp
 
 ## Extraction
 
-`com.hiltonroscoe.gufo.harness.pdf.PdfExtractor` reads a PDF path and reports whether a text layer is present. `com.hiltonroscoe.gufo.harness.html.MarkupExtractor` reads an HTML or XML path chosen by the caller and does not fetch an external DTD. Neither module chooses filenames for a standard.
+`com.hiltonroscoe.gufo.harness.pdf.PdfExtractor` reads a PDF path and reports whether a text layer is present. `com.hiltonroscoe.gufo.harness.html.MarkupExtractor` reads an HTML or XML path chosen by the caller and does not fetch an external DTD. `ProvisionExtractor` is the clause-identity extract: sections, production identifiers, and the document's own requirement words. Neither module chooses filenames for a standard.
 
 ## What stays in the spec repository
 

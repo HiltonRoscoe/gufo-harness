@@ -154,7 +154,39 @@ class CoverageContractTest {
         assertTrue(global.passed(), global.toString());
     }
 
-    private GateResult.CoverageResult check(Path onto, Path manifest, Path coverage, String phase) {
+    @Test
+    void aMustCannotBeClosedByABoilerplateRationale() throws Exception {
+        Path onto = write("onto.ttl", """
+                @prefix ex: <http://example.org/spec#> .
+                @prefix owl: <http://www.w3.org/2002/07/owl#> .
+                ex:Document a owl:Class .
+                """);
+        Path manifest = write("clauses.ttl", """
+                @prefix ex: <http://example.org/spec#> .
+                @prefix cov: <https://hiltonroscoe.com/ns/gufo/coverage#> .
+                ex:Clause-1 a cov:Clause ; cov:clauseNumber "1" ; cov:isLeaf true ; cov:owningPhase "P1" .
+                ex:Clause-2 a cov:Clause ; cov:clauseNumber "2" ; cov:isLeaf true ; cov:owningPhase "P1" .
+                """);
+        Path coverage = write("coverage.ttl", """
+                @prefix ex: <http://example.org/spec#> .
+                @prefix cov: <https://hiltonroscoe.com/ns/gufo/coverage#> .
+                ex:Coverage-1 a cov:ClauseCoverage ; cov:clauseNumber "1" ; cov:status "recorded" ;
+                    cov:nonAxiomatizationRationale "not an axiomatizable concept" .
+                ex:Coverage-2 a cov:ClauseCoverage ; cov:clauseNumber "2" ; cov:status "recorded" ;
+                    cov:nonAxiomatizationRationale "The longest-match rule is inexpressible in OWL 2 DL." .
+                """);
+        Path provisions = write("provisions.tsv", """
+                1\tMUST\tA processor MUST accept a well-formed document.
+                2\tMUST\tA processor MUST report a fatal error.
+                """);
+        var spec = new CoverageSpec(manifest, coverage, null, null, null, provisions);
+        var result = new Gate(NS, List.of(onto), List.of(), List.of(), List.of(), spec).runCoverageCheck();
+        assertTrue(result.invalidClauses().contains("1 (recorded; requirement closed by a boilerplate rationale)"),
+                result.toString());
+        assertTrue(result.invalidClauses().stream().noneMatch(item -> item.startsWith("2 ")), result.toString());
+    }
+
+    private GateResult.CoverageResult check(Path onto, Path manifest, Path coverage, String phase) throws Exception {
         var spec = new CoverageSpec(manifest, coverage, null, null, phase);
         var gate = new Gate(NS, List.of(onto), List.of(), List.of(), List.of(), spec);
         return gate.runCoverageCheck();
