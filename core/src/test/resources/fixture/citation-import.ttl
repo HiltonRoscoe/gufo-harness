@@ -1,0 +1,18 @@
+@prefix fix: <https://hiltonroscoe.com/ns/gufo/harness-fixture/citation#> .
+@prefix cit: <https://hiltonroscoe.com/ns/gufo/citation#> .
+@prefix gufo: <http://purl.org/nemo/gufo#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://hiltonroscoe.com/ns/gufo/harness-fixture/citation#> a owl:Ontology ;
+    owl:imports <http://purl.org/nemo/gufo#> ,
+                <https://hiltonroscoe.com/ns/gufo/citation#> ;
+    rdfs:label "citation import" .
+
+# Individuals stay in the fixture. The three properties are imported.
+fix:isoIec10744 a owl:NamedIndividual ;
+    cit:citedEdition "1992" ;
+    cit:modeledBy fix:hytime .
+
+fix:hytime a owl:NamedIndividual ;
+    cit:modeledEdition "1997" .
