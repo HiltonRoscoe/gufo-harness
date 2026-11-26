@@ -8,7 +8,7 @@ Version 0.1.0-SNAPSHOT. Java 25. OWL API 5.1.20, HermiT 1.4.5.519, Jena 4.10.0.
 
 | Artifact | Role |
 |---|---|
-| `com.hiltonroscoe.gufo:gufo-harness` | Profile, HermiT, SHACL, competency questions, coverage, publication check. Bundles gUFO 1.0.0 and the gUFO SHACL shapes. |
+| `com.hiltonroscoe.gufo:gufo-harness` | Profile, HermiT, SHACL, gUFO use rules, competency questions, coverage, publication check. Bundles gUFO 1.0.0 and the gUFO SHACL shapes. |
 | `com.hiltonroscoe.gufo:gufo-harness-pdf` | PDF text extraction. Use it when the edition is a PDF. |
 | `com.hiltonroscoe.gufo:gufo-harness-html` | HTML and XML text extraction. Use it when the edition is HTML or XML. |
 
@@ -20,9 +20,15 @@ Install locally before a new spec can resolve the dependency:
 
 ## Gate
 
-How the family stereotypes a class is [docs/gufo-use-rules.md](docs/gufo-use-rules.md).
+How the family stereotypes a class is [docs/gufo-use-rules.md](docs/gufo-use-rules.md). The gate runs that audit on the ontology files of the run and fails when a checked class breaks it. The four checks are the particular and then the stereotype, a quality's use of `gufo:hasQualityValue`, a process gloss that is not an event, and a Kind whose direct parent is `gufo:Object` without a comment that no finer gUFO class applies. `scripts/stereotype-audit.mjs` is a text scan and is not this check. The harness does not vendor sibling specification ontologies, so a violation in one of those ontologies fails the build of that repository when its gate loads the file.
 
 `com.hiltonroscoe.gufo.harness.gate.Gate` takes the ontology IRI, the Turtle files, the support ontologies, the shape files, the competency questions, and an optional `CoverageSpec`. `Bundled.gufoOntology()` and `Bundled.gufoShapes()` are the packaged gUFO files. `Gate.withGufo` maps `http://purl.org/nemo/gufo#` to a file you pass, usually `Bundled.gufoOntology()`.
+
+The reference check fails the run when a module imports `https://hiltonroscoe.com/ns/gufo/grove#`, `https://hiltonroscoe.com/ns/gufo/xdm#`, `https://hiltonroscoe.com/ns/gufo/xpath-functions#`, or `https://hiltonroscoe.com/ns/gufo/serialization#` unless that IRI is a support ontology whose file declares a class in the namespace. Declaring one of those classes in the specification namespace fails. Asserting an individual of such a class fails while the owner is missing. A comment that says the owner does not exist yet cannot share a file with the import. The only alignment property is `https://hiltonroscoe.com/ns/gufo/markup#alignsWith`, and only the markup ontology declares it. A `cit:citedEdition` that differs from `cit:modeledEdition` is not an `owl:imports` of that ontology. The citation terms are `https://hiltonroscoe.com/ns/gufo/citation#`.
+
+Competency questions are a Turtle catalog at `https://hiltonroscoe.com/ns/gufo/cq#`, read by `CqCatalog`. An entailment whose expected count is zero does not pass: a negative is either an inconsistency probe (`CqSpec.inconsistency`, assert the forbidden individual and expect HermiT to fail) or an asserted `owl:disjointWith` (`CqSpec.disjoint`). `SiblingOntology.require` fails when the sibling file is missing.
+
+`ProvisionExtractor` reads a pinned HTML or plain-text edition into a section tree, production identifiers, and requirement sentences. It does not assign a phase or a stereotype. Pass `CoverageSpec`'s provisions file as the extractor's requirements table. A recorded `MUST`, `MUST NOT`, `REQUIRED`, `SHALL`, or `SHALL NOT` whose rationale is boilerplate (`not an axiomatizable concept`, `not axiomatized as an ontology element`, `motivational/informative`, `recorded elsewhere`) fails the coverage check.
 
 The ontology IRI is mapped to the first Turtle file so `owl:imports` resolves offline. Put the T-box first and the A-boxes after it.
 
@@ -46,7 +52,7 @@ Glossary generation, content-model automata, and infoset lowering stay in the sp
 
 ## Extraction
 
-`com.hiltonroscoe.gufo.harness.pdf.PdfExtractor` reads a PDF path and reports whether a text layer is present. `com.hiltonroscoe.gufo.harness.html.MarkupExtractor` reads an HTML or XML path chosen by the caller and does not fetch an external DTD. Neither module chooses filenames for a standard.
+`com.hiltonroscoe.gufo.harness.pdf.PdfExtractor` reads a PDF path and reports whether a text layer is present. `com.hiltonroscoe.gufo.harness.html.MarkupExtractor` reads an HTML or XML path chosen by the caller and does not fetch an external DTD. `ProvisionExtractor` is the clause-identity extract: sections, production identifiers, and the document's own requirement words. Neither module chooses filenames for a standard.
 
 ## What stays in the spec repository
 

@@ -1,0 +1,21 @@
+@prefix fix: <https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> .
+@prefix gufo: <http://purl.org/nemo/gufo#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+
+skos:definition a owl:AnnotationProperty .
+
+<https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> a owl:Ontology ;
+    owl:imports <http://purl.org/nemo/gufo#> ;
+    rdfs:label "Kind of Object without a finer-class reason" .
+
+fix:MarkerList a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:Object ;
+    rdfs:comment "gUFO 1.0.0 has no UFO-C categories. Where this class is normative, it specializes gufo:Object or another endurant that does."@en ;
+    skos:definition "A list of markers that name positions along an axis."@en .
+
+fix:Publication a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:Object ;
+    rdfs:comment "gUFO has no social object, so this publication is an object."@en ;
+    skos:definition "A normative publication."@en .

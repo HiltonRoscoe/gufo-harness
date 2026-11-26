@@ -10,16 +10,21 @@ public record GateResult(
         ProfileResult profile,
         ReasonerResult reasoner,
         ShaclResult shacl,
+        UseRulesResult useRules,
         List<CqResult> competencyQuestions,
-        CoverageResult coverage
+        CoverageResult coverage,
+        ReferenceResult reference
 ) {
     public boolean passed() {
         boolean coverageOk = coverage == null || coverage.passed();
+        boolean referenceOk = reference == null || reference.passed();
         return profile.passed()
                 && reasoner.passed()
                 && shacl.passed()
+                && useRules.passed()
                 && competencyQuestions.stream().allMatch(CqResult::passed)
-                && coverageOk;
+                && coverageOk
+                && referenceOk;
     }
 
     public String report() {
@@ -28,12 +33,16 @@ public record GateResult(
         sb.append("  ").append(profile).append('\n');
         sb.append("  ").append(reasoner).append('\n');
         sb.append("  ").append(shacl).append('\n');
+        sb.append("  ").append(useRules).append('\n');
         sb.append("  --- Competency Questions ---\n");
         for (var cq : competencyQuestions) {
             sb.append("  ").append(cq).append('\n');
         }
         if (coverage != null) {
             sb.append("  ").append(coverage).append('\n');
+        }
+        if (reference != null) {
+            sb.append("  ").append(reference).append('\n');
         }
         return sb.toString();
     }
@@ -72,6 +81,26 @@ public record GateResult(
         }
     }
 
+    /**
+     * gUFO use-rules audit of the asserted graph. A violation is one checked
+     * class breaking one rule in {@code docs/gufo-use-rules.md}.
+     */
+    public record UseRulesResult(List<String> violations) {
+        public boolean passed() {
+            return violations.isEmpty();
+        }
+
+        @Override
+        public String toString() {
+            if (violations.isEmpty()) {
+                return "gUFO use rules: PASS";
+            }
+            var detail = new StringBuilder("gUFO use rules: FAIL (" + violations.size() + " violations)\n");
+            violations.stream().limit(12).forEach(v -> detail.append("  ").append(v).append('\n'));
+            return detail.toString();
+        }
+    }
+
     /** SHACL validation of the asserted graph. */
     public record ShaclResult(List<String> violations) {
         public boolean passed() {
@@ -92,13 +121,36 @@ public record GateResult(
     /** One competency question. */
     public record CqResult(String id, String query, int expected, int actual) {
         public boolean passed() {
-            return expected == actual;
+            return actual >= 0 && expected == actual;
         }
 
         @Override
         public String toString() {
+            if (actual < 0) {
+                return "CQ[%s]: FAIL (open-world negative does not count)".formatted(id);
+            }
             var label = passed() ? "PASS" : "FAIL";
             return "CQ[%s]: %s (expected=%d, actual=%d)".formatted(id, label, expected, actual);
+        }
+    }
+
+    /**
+     * Shared-owner, alignment-property, and edition-import checks.
+     * A violation is one reference-procedure row the module broke.
+     */
+    public record ReferenceResult(List<String> violations) {
+        public boolean passed() {
+            return violations.isEmpty();
+        }
+
+        @Override
+        public String toString() {
+            if (violations.isEmpty()) {
+                return "Reference procedure: PASS";
+            }
+            var detail = new StringBuilder("Reference procedure: FAIL (" + violations.size() + " violations)\n");
+            violations.stream().limit(12).forEach(v -> detail.append("  ").append(v).append('\n'));
+            return detail.toString();
         }
     }
 

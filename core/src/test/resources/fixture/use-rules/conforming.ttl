@@ -1,0 +1,93 @@
+@prefix fix: <https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> .
+@prefix gufo: <http://purl.org/nemo/gufo#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+skos:definition a owl:AnnotationProperty .
+
+<https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> a owl:Ontology ;
+    owl:imports <http://purl.org/nemo/gufo#> ;
+    rdfs:label "use rules that pass" .
+
+fix:Document a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:FunctionalComplex ;
+    rdfs:comment "A document is a functional complex."@en .
+
+fix:BasicDocument a owl:Class , gufo:SubKind ;
+    rdfs:subClassOf fix:Document ;
+    rdfs:comment "A basic document."@en .
+
+fix:ValidDocument a owl:Class , gufo:Role ;
+    rdfs:subClassOf fix:Document ;
+    rdfs:comment "A document in the role of being valid."@en .
+
+fix:Attribute a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:IntrinsicMode ;
+    rdfs:comment "An attribute is an intrinsic mode. The scalar value is a quality that inheres in it."@en .
+
+fix:Temperature a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:Quality ;
+    rdfs:comment "A measurable temperature."@en .
+
+fix:hasTemperatureValue a owl:DatatypeProperty ;
+    rdfs:subPropertyOf gufo:hasQualityValue ;
+    rdfs:domain fix:Temperature ;
+    rdfs:range xsd:decimal .
+
+fix:CelsiusTemperature a owl:Class , gufo:SubKind ;
+    rdfs:subClassOf fix:Temperature ;
+    rdfs:comment "A temperature on the Celsius scale."@en .
+
+fix:Color a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:Quality ;
+    rdfs:comment "A color quality whose value is reified."@en .
+
+fix:hasColorValue a owl:ObjectProperty ;
+    rdfs:subPropertyOf gufo:hasReifiedQualityValue ;
+    rdfs:domain fix:Color ;
+    rdfs:range gufo:QualityValue .
+
+fix:LinkRelator a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:Relator ;
+    rdfs:comment "A relationship between two endurants."@en .
+
+fix:Node a owl:Class , gufo:Category ;
+    rdfs:comment "A category over a functional complex and an intrinsic mode."@en .
+
+fix:TreeNode a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:FunctionalComplex , fix:Node ;
+    rdfs:comment "A node that is a functional complex."@en .
+
+fix:QualifierNode a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:IntrinsicMode , fix:Node ;
+    rdfs:comment "A node that is an intrinsic mode."@en .
+
+fix:Packing a owl:Class , gufo:EventType ;
+    rdfs:subClassOf gufo:Event ;
+    skos:definition "A process that packs a document into an interchange format."@en .
+
+fix:LinkTraversal a owl:Class , gufo:EventType ;
+    rdfs:subClassOf gufo:Event ;
+    skos:definition "An event in which a hyperlink is traversed from one anchor to another."@en .
+
+fix:Engine a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:Object ;
+    rdfs:comment "A processor that recognizes the language. No finer gUFO class applies: a program is not a functional complex, a collection, or a quantity."@en ;
+    skos:definition "A processor that recognizes the language."@en .
+
+fix:ElementType a owl:Class , gufo:Type ;
+    rdfs:comment "A powertype. Its instances are element types, not elements."@en .
+
+fix:Violation a owl:Class , gufo:SituationType ;
+    rdfs:subClassOf gufo:Situation ;
+    rdfs:comment "A situation in which a constraint fails."@en .
+
+fix:Language a owl:Class , gufo:AbstractIndividualType ;
+    rdfs:subClassOf gufo:AbstractIndividual ;
+    rdfs:comment "A formal language, the rule-set rather than a document."@en .
+
+fix:ScheduleElement a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:FunctionalComplex ;
+    skos:definition "An element form with token event. The occurrence of that object is a separate event, not this form."@en .
