@@ -11,6 +11,7 @@ Version 0.1.0-SNAPSHOT. Java 25. OWL API 5.1.20, HermiT 1.4.5.519, Jena 4.10.0.
 | `com.hiltonroscoe.gufo:gufo-harness` | Profile, HermiT, SHACL, gUFO use rules, competency questions, coverage, publication check. Bundles gUFO 1.0.0 and the gUFO SHACL shapes. |
 | `com.hiltonroscoe.gufo:gufo-harness-pdf` | PDF text extraction. Use it when the edition is a PDF. |
 | `com.hiltonroscoe.gufo:gufo-harness-html` | HTML and XML text extraction. Use it when the edition is HTML or XML. |
+| `com.hiltonroscoe.gufo:gufo-harness-eventb` | Camille translation and the Event-B text check. The core gate does not load it. |
 
 Install locally before a new spec can resolve the dependency:
 
@@ -54,6 +55,8 @@ Glossary generation, content-model automata, and infoset lowering stay in the sp
 
 `com.hiltonroscoe.gufo.harness.pdf.PdfExtractor` reads a PDF path and reports whether a text layer is present. `com.hiltonroscoe.gufo.harness.html.MarkupExtractor` reads an HTML or XML path chosen by the caller and does not fetch an external DTD. `ProvisionExtractor` is the clause-identity extract: sections, production identifiers, and the document's own requirement words. Neither module chooses filenames for a standard.
 
+`com.hiltonroscoe.gufo.harness.eventb.CamilleToRodin` translates one directory of `.camille` files into a Rodin context or machine save. `CamilleProject.generate` does that into a temporary directory and rejects a development that already contains a Rodin save. `EventBText.check` reads the save and the coverage registry. The row prefix is the caller's, so a specification does not hardcode another specification's prefix. The core gate does not call these classes, and a reasoned module does not import the Event-B vocabulary.
+
 ## What stays in the spec repository
 
-The clause map, the modules and A-boxes, the alignment decision for each construct, the manifest, the coverage registry, the competency questions, and any shapes that are not the gUFO shapes. The method for those files is the ontologize-spec skill. A new repository from `gufo-spec-archetype` already has the directory contract.
+The clause map, the modules and A-boxes, the alignment decision for each construct, the manifest, the coverage registry, the competency questions, and any shapes that are not the gUFO shapes. Camille text and an Event-B coverage registry stay in the specification too. The method for those files is the ontologize-spec skill. A new repository from `gufo-spec-archetype` already has the directory contract.
