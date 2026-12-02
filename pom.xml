@@ -12,13 +12,14 @@
     <name>gUFO harness</name>
     <description>
         Shared validation harness for gUFO specification ontologies.
-        The core jar runs the gate. PDF and HTML extraction are optional modules.
+        The core jar runs the gate. PDF, HTML, and Event-B are optional modules.
     </description>
 
     <modules>
         <module>core</module>
         <module>pdf</module>
         <module>html</module>
+        <module>eventb</module>
     </modules>
 
     <properties>
