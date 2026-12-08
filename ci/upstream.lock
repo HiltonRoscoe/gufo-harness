@@ -2,5 +2,5 @@
 # gufo-coverage and gufo-harness are Maven-installed by CI; every other pin is
 # bridged as a sibling checkout (../gufo-<name>). Refs are tags or SHAs; never
 # branches. Bumped only via cascade PRs (dep-updated).
-gufo-coverage=19796f63140573fccad9bebe2a8a2bc4ac0a22b3
+gufo-coverage=40c1fec54fad999253012cb3ef0a2407d2172c14
 gufo-citation=86932e75c598a6fb8d0998c6cad8c98d72f4bdb5
