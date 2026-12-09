@@ -8,6 +8,6 @@ permissions:
 
 jobs:
   release:
-    uses: HiltonRoscoe/gufo-ci/.github/workflows/release.yml@647c78abe0a8614e0241fea4c740fd31b2a17b0d
+    uses: HiltonRoscoe/gufo-ci/.github/workflows/release.yml@main
     secrets:
       gufo-token: ${{ secrets.GUFO_TOKEN }}
