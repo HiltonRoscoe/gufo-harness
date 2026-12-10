@@ -3,4 +3,4 @@
 # bridged as a sibling checkout (../gufo-<name>). Refs are tags or SHAs; never
 # branches. Bumped only via cascade PRs (dep-updated).
 gufo-coverage=19796f63140573fccad9bebe2a8a2bc4ac0a22b3
-gufo-citation=86932e75c598a6fb8d0998c6cad8c98d72f4bdb5
+gufo-citation=d9de336392a65293b1c2c15b49fe30d2847a444d
