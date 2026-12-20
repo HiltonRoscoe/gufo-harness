@@ -78,7 +78,32 @@ fix:Engine a owl:Class , gufo:Kind ;
     skos:definition "A processor that recognizes the language."@en .
 
 fix:ElementType a owl:Class , gufo:Type ;
+    rdfs:subClassOf gufo:EndurantType ;
     rdfs:comment "A powertype. Its instances are element types, not elements."@en .
+
+fix:HyperlinkAnchor a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:ExtrinsicMode ;
+    rdfs:comment "A one-sided externally dependent anchor inhering in one element and depending on a target."@en .
+
+fix:PriorityValue a owl:Class , gufo:AbstractIndividualType ;
+    rdfs:subClassOf gufo:QualityValue ;
+    rdfs:comment "A quality value space for priority levels."@en .
+
+fix:Priority a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:Quality ;
+    gufo:hasAssociatedQualityValueType fix:PriorityValue ;
+    rdfs:comment "A quality linked to its quality value type via gufo:hasAssociatedQualityValueType."@en .
+
+fix:MutableWeight a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:Quality ;
+    rdfs:comment "A mutable quality whose value is attributed via a QualityValueAttributionSituation."@en .
+
+fix:WeightAttribution a owl:Class , gufo:SituationType ;
+    rdfs:subClassOf gufo:QualityValueAttributionSituation ,
+        [ a owl:Restriction ;
+          owl:onProperty gufo:concernsQualityType ;
+          owl:hasValue fix:MutableWeight ] ;
+    rdfs:comment "A situation attributing a weight value at a point in time."@en .
 
 fix:Violation a owl:Class , gufo:SituationType ;
     rdfs:subClassOf gufo:Situation ;

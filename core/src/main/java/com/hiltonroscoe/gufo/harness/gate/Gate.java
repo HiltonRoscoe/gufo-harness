@@ -256,7 +256,9 @@ public final class Gate {
     private static boolean probeIsInconsistent(OWLOntology ontology, String probeTurtle) throws Exception {
         var manager = OWLManager.createOWLOntologyManager();
         var copy = manager.createOntology();
-        manager.addAxioms(copy, ontology.getAxioms());
+        for (OWLOntology imported : ontology.getImportsClosure()) {
+            manager.addAxioms(copy, imported.getAxioms());
+        }
         var probe = manager.loadOntologyFromOntologyDocument(new StringDocumentSource(probeTurtle));
         manager.addAxioms(copy, probe.getAxioms());
         OWLReasoner reasoner = new ReasonerFactory().createReasoner(copy);
