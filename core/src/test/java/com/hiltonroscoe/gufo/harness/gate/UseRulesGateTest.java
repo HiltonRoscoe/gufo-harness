@@ -64,6 +64,48 @@ class UseRulesGateTest {
                 "[stereotype] " + NS + "Traversal stereotype EventType does not match particular object"));
     }
 
+    @Test
+    void powertypeWithoutTypeSuperclassFailsTheGate() throws Exception {
+        var result = run("powertype-missing-super.ttl");
+        assertViolation(result, List.of(
+                "[powertype] " + NS + "ElementType is a powertype (gufo:Type) without rdfs:subClassOf gufo:Type (e.g. gufo:EndurantType)"));
+    }
+
+    @Test
+    void sortalSpecializingTwoKindsFailsShaclUniquePrincipleOfIdentity() throws Exception {
+        var result = run("multiple-kinds.ttl");
+        assertTrue(result.profile().passed(), result.report());
+        assertTrue(result.reasoner().passed(), result.report());
+        assertFalse(result.shacl().passed(), result.report());
+        assertFalse(result.passed(), result.report());
+        assertTrue(result.shacl().violations().stream().anyMatch(v -> v.contains("multiple distinct gufo:Kind")),
+                result.report());
+    }
+
+    @Test
+    void multiHopRigidSpecializingAntiRigidFailsShacl() throws Exception {
+        var result = run("multihop-rigidity.ttl");
+        assertTrue(result.profile().passed(), result.report());
+        assertTrue(result.reasoner().passed(), result.report());
+        assertFalse(result.shacl().passed(), result.report());
+        assertFalse(result.passed(), result.report());
+        assertTrue(result.shacl().violations().stream().anyMatch(v -> v.contains("anti-rigid")),
+                result.report());
+    }
+
+    @Test
+    void inconsistencyProbeUsesImportedGufoDisjointness() throws Exception {
+        Path ontology = Path.of("src/test/resources/fixture/use-rules/conforming.ttl");
+        var probe = CqSpec.inconsistency("individual-not-type", """
+                @prefix fix: <https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> .
+                @prefix gufo: <http://purl.org/nemo/gufo#> .
+                fix:sampleDoc a fix:Document , gufo:Type .
+                """);
+        var result = Gate.withGufo(NS, List.of(ontology), Bundled.gufoOntology(),
+                List.of(Bundled.gufoShapes()), List.of(probe), null).run();
+        assertTrue(result.passed(), result.report());
+    }
+
     private static void assertViolation(GateResult result, List<String> violations) {
         assertTrue(result.profile().passed(), result.report());
         assertTrue(result.reasoner().passed(), result.report());

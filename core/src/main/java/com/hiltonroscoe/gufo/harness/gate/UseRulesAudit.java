@@ -14,9 +14,11 @@ import org.semanticweb.owlapi.model.OWLDataPropertyExpression;
 import org.semanticweb.owlapi.model.OWLDataSomeValuesFrom;
 import org.semanticweb.owlapi.model.OWLLiteral;
 import org.semanticweb.owlapi.model.OWLObjectExactCardinality;
+import org.semanticweb.owlapi.model.OWLObjectHasValue;
 import org.semanticweb.owlapi.model.OWLObjectIntersectionOf;
 import org.semanticweb.owlapi.model.OWLObjectMinCardinality;
 import org.semanticweb.owlapi.model.OWLObjectProperty;
+import org.semanticweb.owlapi.model.OWLObjectPropertyAssertionAxiom;
 import org.semanticweb.owlapi.model.OWLObjectPropertyDomainAxiom;
 import org.semanticweb.owlapi.model.OWLObjectPropertyExpression;
 import org.semanticweb.owlapi.model.OWLObjectSomeValuesFrom;
@@ -49,6 +51,7 @@ public final class UseRulesAudit {
     static final String QUALITY = "quality";
     static final String PROCESS = "process";
     static final String OBJECT_KIND = "object-kind";
+    static final String POWERTYPE = "powertype";
 
     private static final String GUFO = "http://purl.org/nemo/gufo#";
     private static final IRI OBJECT = iri("Object");
@@ -56,6 +59,7 @@ public final class UseRulesAudit {
     private static final IRI COLLECTION = iri("Collection");
     private static final IRI QUANTITY = iri("Quantity");
     private static final IRI INTRINSIC_MODE = iri("IntrinsicMode");
+    private static final IRI EXTRINSIC_MODE = iri("ExtrinsicMode");
     private static final IRI QUALITY_CLASS = iri("Quality");
     private static final IRI RELATOR = iri("Relator");
     private static final IRI EVENT = iri("Event");
@@ -75,6 +79,10 @@ public final class UseRulesAudit {
     private static final IRI TYPE = iri("Type");
     private static final IRI HAS_QUALITY_VALUE = iri("hasQualityValue");
     private static final IRI HAS_REIFIED_QUALITY_VALUE = iri("hasReifiedQualityValue");
+    private static final IRI HAS_ASSOCIATED_QUALITY_VALUE_TYPE = iri("hasAssociatedQualityValueType");
+    private static final IRI CONCERNS_QUALITY_TYPE = iri("concernsQualityType");
+    private static final IRI CATEGORIZES = iri("categorizes");
+    private static final IRI PARTITIONS = iri("partitions");
     private static final IRI RDFS_COMMENT = IRI.create("http://www.w3.org/2000/01/rdf-schema#comment");
     private static final IRI SKOS_DEFINITION = IRI.create("http://www.w3.org/2004/02/skos/core#definition");
 
@@ -101,11 +109,28 @@ public final class UseRulesAudit {
     }
 
     private enum Particular {
-        OBJECT, MODE, QUALITY, RELATOR, EVENT, SITUATION, ABSTRACT
+        OBJECT("object"),
+        MODE("mode"),
+        EXTRINSIC_MODE("extrinsic mode"),
+        QUALITY("quality"),
+        RELATOR("relator"),
+        EVENT("event"),
+        SITUATION("situation"),
+        ABSTRACT("abstract");
+
+        private final String label;
+
+        Particular(String label) {
+            this.label = label;
+        }
+
+        String label() {
+            return label;
+        }
     }
 
     private static final Set<Particular> ENDURANTS = Set.of(
-            Particular.OBJECT, Particular.MODE, Particular.QUALITY, Particular.RELATOR);
+            Particular.OBJECT, Particular.MODE, Particular.EXTRINSIC_MODE, Particular.QUALITY, Particular.RELATOR);
 
     private UseRulesAudit() {}
 
@@ -126,6 +151,7 @@ public final class UseRulesAudit {
                 parts = particularsOfSubclasses(ontology, iri, supers);
             }
             checkParticularAndStereotype(iri, parts, stereotypes, hits);
+            checkPowertype(ontology, iri, stereotypes, supers, objectSupers, hits);
             if (viaSupers.contains(Particular.QUALITY) && !usesQualityValue(iri, supers, dataSupers, objectSupers, ontology)) {
                 hits.add(new Hit(iri, QUALITY, "does not use gufo:hasQualityValue"));
             }
@@ -162,6 +188,35 @@ public final class UseRulesAudit {
             hits.add(new Hit(iri, STEREOTYPE,
                     "stereotype " + localNames(asserted) + " does not match particular " + names(parts)));
         }
+    }
+
+    private static void checkPowertype(
+            OWLOntology ontology,
+            IRI iri,
+            Set<IRI> stereotypes,
+            Map<IRI, Set<IRI>> supers,
+            Map<IRI, Set<IRI>> objectSupers,
+            Set<Hit> hits) {
+        boolean plainType = stereotypes.contains(TYPE) && !intersects(stereotypes, otherThanType());
+        boolean categorizesOrPartitions = isPowertypeSubject(ontology, iri, objectSupers);
+        if ((plainType || categorizesOrPartitions) && !reaches(iri, TYPE, supers)) {
+            hits.add(new Hit(iri, POWERTYPE,
+                    "is a powertype (gufo:Type) without rdfs:subClassOf gufo:Type (e.g. gufo:EndurantType)"));
+        }
+    }
+
+    private static boolean isPowertypeSubject(
+            OWLOntology ontology, IRI iri, Map<IRI, Set<IRI>> objectSupers) {
+        for (OWLObjectPropertyAssertionAxiom ax : ontology.getAxioms(AxiomType.OBJECT_PROPERTY_ASSERTION)) {
+            if (!ax.getSubject().isNamed() || !iri.equals(ax.getSubject().asOWLNamedIndividual().getIRI())) {
+                continue;
+            }
+            IRI prop = propertyIri(ax.getProperty());
+            if (prop != null && (reaches(prop, CATEGORIZES, objectSupers) || reaches(prop, PARTITIONS, objectSupers))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean stereotypeMatches(Set<Particular> parts, Set<IRI> stereotypes) {
@@ -264,17 +319,58 @@ public final class UseRulesAudit {
                 }
             }
             for (OWLSubClassOfAxiom ax : ont.getAxioms(AxiomType.SUBCLASS_OF)) {
-                if (!ax.getSubClass().isOWLClass()) {
-                    continue;
+                if (ax.getSubClass().isOWLClass()) {
+                    IRI bearer = ax.getSubClass().asOWLClass().getIRI();
+                    if (reaches(quality, bearer, supers) && reaches(bearer, QUALITY_CLASS, supers)
+                            && restrictionGivesValue(ax.getSuperClass(), dataSupers, objectSupers)) {
+                        return true;
+                    }
                 }
-                IRI bearer = ax.getSubClass().asOWLClass().getIRI();
-                if (!reaches(quality, bearer, supers) || !reaches(bearer, QUALITY_CLASS, supers)) {
-                    continue;
-                }
-                if (restrictionGivesValue(ax.getSuperClass(), dataSupers, objectSupers)) {
+                if (restrictionConcernsQualityType(ax.getSuperClass(), quality, supers, objectSupers)) {
                     return true;
                 }
             }
+            for (OWLObjectPropertyAssertionAxiom ax : ont.getAxioms(AxiomType.OBJECT_PROPERTY_ASSERTION)) {
+                IRI prop = propertyIri(ax.getProperty());
+                if (prop == null) {
+                    continue;
+                }
+                if (reaches(prop, HAS_ASSOCIATED_QUALITY_VALUE_TYPE, objectSupers)
+                        && ax.getSubject().isNamed()) {
+                    IRI bearer = ax.getSubject().asOWLNamedIndividual().getIRI();
+                    if (reaches(quality, bearer, supers) && reaches(bearer, QUALITY_CLASS, supers)) {
+                        return true;
+                    }
+                }
+                if (reaches(prop, CONCERNS_QUALITY_TYPE, objectSupers)
+                        && ax.getObject().isNamed()) {
+                    IRI bearer = ax.getObject().asOWLNamedIndividual().getIRI();
+                    if (reaches(quality, bearer, supers) && reaches(bearer, QUALITY_CLASS, supers)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean restrictionConcernsQualityType(
+            OWLClassExpression expr, IRI quality, Map<IRI, Set<IRI>> supers, Map<IRI, Set<IRI>> objectSupers) {
+        if (expr instanceof OWLObjectIntersectionOf and) {
+            for (OWLClassExpression op : and.getOperands()) {
+                if (restrictionConcernsQualityType(op, quality, supers, objectSupers)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        if (expr instanceof OWLObjectHasValue r && r.getFiller().isNamed()) {
+            IRI prop = propertyIri(r.getProperty());
+            IRI bearer = r.getFiller().asOWLNamedIndividual().getIRI();
+            return prop != null
+                    && reaches(prop, CONCERNS_QUALITY_TYPE, objectSupers)
+                    && reaches(quality, bearer, supers)
+                    && reaches(bearer, QUALITY_CLASS, supers);
         }
         return false;
     }
@@ -411,6 +507,8 @@ public final class UseRulesAudit {
             found.add(Particular.OBJECT);
         } else if (INTRINSIC_MODE.equals(iri)) {
             found.add(Particular.MODE);
+        } else if (EXTRINSIC_MODE.equals(iri)) {
+            found.add(Particular.EXTRINSIC_MODE);
         } else if (QUALITY_CLASS.equals(iri)) {
             found.add(Particular.QUALITY);
         } else if (RELATOR.equals(iri)) {
@@ -582,7 +680,7 @@ public final class UseRulesAudit {
     private static String names(Set<Particular> parts) {
         var names = new TreeSet<String>();
         for (Particular part : parts) {
-            names.add(part.name().toLowerCase(Locale.ROOT));
+            names.add(part.label());
         }
         return String.join(", ", names);
     }
