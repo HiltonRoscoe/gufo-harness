@@ -72,6 +72,27 @@ class UseRulesGateTest {
     }
 
     @Test
+    void unclassedPowertypeSubjectStillFailsTheGate() throws Exception {
+        var result = run("powertype-unclassed-subject.ttl");
+        assertViolation(result, List.of(
+                "[powertype] " + NS + "ElementType is a powertype (gufo:Type) without rdfs:subClassOf gufo:Type (e.g. gufo:EndurantType)"));
+    }
+
+    @Test
+    void powertypeWithUnionSuperclassStillFailsTheGate() throws Exception {
+        var result = run("powertype-union-super.ttl");
+        assertViolation(result, List.of(
+                "[powertype] " + NS + "ElementType is a powertype (gufo:Type) without rdfs:subClassOf gufo:Type (e.g. gufo:EndurantType)"));
+    }
+
+    @Test
+    void associatedQualityValueTypeMustReachQualityValue() throws Exception {
+        var result = run("quality-non-value-type.ttl");
+        assertViolation(result, List.of(
+                "[quality] " + NS + "BadPriority does not use gufo:hasQualityValue"));
+    }
+
+    @Test
     void sortalSpecializingTwoKindsFailsShaclUniquePrincipleOfIdentity() throws Exception {
         var result = run("multiple-kinds.ttl");
         assertTrue(result.profile().passed(), result.report());
@@ -80,6 +101,23 @@ class UseRulesGateTest {
         assertFalse(result.passed(), result.report());
         assertTrue(result.shacl().violations().stream().anyMatch(v -> v.contains("multiple distinct gufo:Kind")),
                 result.report());
+    }
+
+    @Test
+    void sortalSpecializingTwoKindsViaKindSubclassFailsShaclUniquePrincipleOfIdentity() throws Exception {
+        var result = run("multiple-kinds-metaclass.ttl");
+        assertTrue(result.profile().passed(), result.report());
+        assertTrue(result.reasoner().passed(), result.report());
+        assertFalse(result.shacl().passed(), result.report());
+        assertFalse(result.passed(), result.report());
+        assertTrue(result.shacl().violations().stream().anyMatch(v -> v.contains("multiple distinct gufo:Kind")),
+                result.report());
+    }
+
+    @Test
+    void sortalSpecializingReversedAndChainedEquivalentKindsPassesShacl() throws Exception {
+        var result = run("equivalent-kinds-reversed.ttl");
+        assertTrue(result.passed(), result.report());
     }
 
     @Test

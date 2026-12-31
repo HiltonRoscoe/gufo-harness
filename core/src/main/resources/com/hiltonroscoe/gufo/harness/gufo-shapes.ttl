@@ -83,12 +83,13 @@ gufoshapes:UniquePrincipleOfIdentityShape a sh:NodeShape ;
       WHERE {
         $this rdfs:subClassOf+ ?kind1 .
         $this rdfs:subClassOf+ ?kind2 .
-        ?kind1 rdf:type gufo:Kind .
-        ?kind2 rdf:type gufo:Kind .
+        ?kind1 rdf:type/rdfs:subClassOf* gufo:Kind .
+        ?kind2 rdf:type/rdfs:subClassOf* gufo:Kind .
         FILTER (?kind1 != ?kind2)
         FILTER (STR(?kind1) < STR(?kind2))
-        FILTER NOT EXISTS { ?kind1 owl:equivalentClass ?kind2 }
-        FILTER NOT EXISTS { ?kind1 owl:sameAs ?kind2 }
+        FILTER NOT EXISTS {
+          ?kind1 (owl:equivalentClass|^owl:equivalentClass|owl:sameAs|^owl:sameAs)+ ?kind2 .
+        }
       }
     """ ;
   ] .

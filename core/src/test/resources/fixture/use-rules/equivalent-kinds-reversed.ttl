@@ -1,0 +1,21 @@
+@prefix fix: <https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> .
+@prefix gufo: <http://purl.org/nemo/gufo#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> a owl:Ontology ;
+    owl:imports <http://purl.org/nemo/gufo#> .
+
+fix:AlphaKind a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:FunctionalComplex .
+
+fix:BetaKind a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:FunctionalComplex ;
+    owl:equivalentClass fix:GammaKind .
+
+fix:GammaKind a owl:Class , gufo:Kind ;
+    rdfs:subClassOf gufo:FunctionalComplex ;
+    owl:equivalentClass fix:AlphaKind .
+
+fix:SameIdentitySubKind a owl:Class , gufo:SubKind ;
+    rdfs:subClassOf fix:AlphaKind , fix:BetaKind .

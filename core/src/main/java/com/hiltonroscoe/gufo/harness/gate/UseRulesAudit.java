@@ -12,6 +12,7 @@ import org.semanticweb.owlapi.model.OWLDataProperty;
 import org.semanticweb.owlapi.model.OWLDataPropertyDomainAxiom;
 import org.semanticweb.owlapi.model.OWLDataPropertyExpression;
 import org.semanticweb.owlapi.model.OWLDataSomeValuesFrom;
+import org.semanticweb.owlapi.model.OWLEquivalentClassesAxiom;
 import org.semanticweb.owlapi.model.OWLLiteral;
 import org.semanticweb.owlapi.model.OWLObjectExactCardinality;
 import org.semanticweb.owlapi.model.OWLObjectHasValue;
@@ -61,6 +62,7 @@ public final class UseRulesAudit {
     private static final IRI INTRINSIC_MODE = iri("IntrinsicMode");
     private static final IRI EXTRINSIC_MODE = iri("ExtrinsicMode");
     private static final IRI QUALITY_CLASS = iri("Quality");
+    private static final IRI QUALITY_VALUE = iri("QualityValue");
     private static final IRI RELATOR = iri("Relator");
     private static final IRI EVENT = iri("Event");
     private static final IRI SITUATION = iri("Situation");
@@ -139,11 +141,14 @@ public final class UseRulesAudit {
      * file the gate unioned and excludes imported support ontologies.
      */
     public static List<String> check(OWLOntology ontology) {
-        Map<IRI, Set<IRI>> supers = superclassGraph(ontology);
+        Map<IRI, Set<IRI>> supers = superclassGraph(ontology, true);
+        Map<IRI, Set<IRI>> requiredSupers = superclassGraph(ontology, false);
         Map<IRI, Set<IRI>> dataSupers = dataSuperGraph(ontology);
         Map<IRI, Set<IRI>> objectSupers = objectSuperGraph(ontology);
+        Set<IRI> declared = declaredClasses(ontology);
+        Set<IRI> powertypeSubjects = powertypeSubjects(ontology, objectSupers);
         var hits = new TreeSet<Hit>();
-        for (IRI iri : declaredClasses(ontology)) {
+        for (IRI iri : declared) {
             Set<IRI> stereotypes = stereotypesOf(ontology, iri);
             Set<Particular> viaSupers = particulars(iri, supers);
             Set<Particular> parts = viaSupers;
@@ -151,8 +156,9 @@ public final class UseRulesAudit {
                 parts = particularsOfSubclasses(ontology, iri, supers);
             }
             checkParticularAndStereotype(iri, parts, stereotypes, hits);
-            checkPowertype(ontology, iri, stereotypes, supers, objectSupers, hits);
-            if (viaSupers.contains(Particular.QUALITY) && !usesQualityValue(iri, supers, dataSupers, objectSupers, ontology)) {
+            checkPowertype(iri, stereotypes, powertypeSubjects, requiredSupers, hits);
+            if (viaSupers.contains(Particular.QUALITY)
+                    && !usesQualityValue(iri, supers, requiredSupers, dataSupers, objectSupers, ontology)) {
                 hits.add(new Hit(iri, QUALITY, "does not use gufo:hasQualityValue"));
             }
             if (processGloss(ontology, iri) && !isEvent(viaSupers, stereotypes)) {
@@ -161,6 +167,11 @@ public final class UseRulesAudit {
             if (kindOfObjectWithoutReason(ontology, iri, stereotypes)) {
                 hits.add(new Hit(iri, OBJECT_KIND,
                         "is a Kind of gufo:Object without a comment that no finer gUFO class applies"));
+            }
+        }
+        for (IRI iri : powertypeSubjects) {
+            if (!declared.contains(iri)) {
+                checkPowertype(iri, stereotypesOf(ontology, iri), powertypeSubjects, requiredSupers, hits);
             }
         }
         return hits.stream().map(Hit::format).toList();
@@ -191,32 +202,34 @@ public final class UseRulesAudit {
     }
 
     private static void checkPowertype(
-            OWLOntology ontology,
             IRI iri,
             Set<IRI> stereotypes,
-            Map<IRI, Set<IRI>> supers,
-            Map<IRI, Set<IRI>> objectSupers,
+            Set<IRI> powertypeSubjects,
+            Map<IRI, Set<IRI>> requiredSupers,
             Set<Hit> hits) {
         boolean plainType = stereotypes.contains(TYPE) && !intersects(stereotypes, otherThanType());
-        boolean categorizesOrPartitions = isPowertypeSubject(ontology, iri, objectSupers);
-        if ((plainType || categorizesOrPartitions) && !reaches(iri, TYPE, supers)) {
+        boolean categorizesOrPartitions = powertypeSubjects.contains(iri);
+        if ((plainType || categorizesOrPartitions) && !reaches(iri, TYPE, requiredSupers)) {
             hits.add(new Hit(iri, POWERTYPE,
                     "is a powertype (gufo:Type) without rdfs:subClassOf gufo:Type (e.g. gufo:EndurantType)"));
         }
     }
 
-    private static boolean isPowertypeSubject(
-            OWLOntology ontology, IRI iri, Map<IRI, Set<IRI>> objectSupers) {
+    private static Set<IRI> powertypeSubjects(OWLOntology ontology, Map<IRI, Set<IRI>> objectSupers) {
+        var subjects = new TreeSet<IRI>(Comparator.comparing(IRI::toString));
         for (OWLObjectPropertyAssertionAxiom ax : ontology.getAxioms(AxiomType.OBJECT_PROPERTY_ASSERTION)) {
-            if (!ax.getSubject().isNamed() || !iri.equals(ax.getSubject().asOWLNamedIndividual().getIRI())) {
+            if (!ax.getSubject().isNamed()) {
                 continue;
             }
             IRI prop = propertyIri(ax.getProperty());
             if (prop != null && (reaches(prop, CATEGORIZES, objectSupers) || reaches(prop, PARTITIONS, objectSupers))) {
-                return true;
+                IRI subject = ax.getSubject().asOWLNamedIndividual().getIRI();
+                if (inScope(subject)) {
+                    subjects.add(subject);
+                }
             }
         }
-        return false;
+        return subjects;
     }
 
     private static boolean stereotypeMatches(Set<Particular> parts, Set<IRI> stereotypes) {
@@ -304,6 +317,7 @@ public final class UseRulesAudit {
     private static boolean usesQualityValue(
             IRI quality,
             Map<IRI, Set<IRI>> supers,
+            Map<IRI, Set<IRI>> requiredSupers,
             Map<IRI, Set<IRI>> dataSupers,
             Map<IRI, Set<IRI>> objectSupers,
             OWLOntology ontology) {
@@ -330,15 +344,37 @@ public final class UseRulesAudit {
                     return true;
                 }
             }
+            for (OWLEquivalentClassesAxiom ax : ont.getAxioms(AxiomType.EQUIVALENT_CLASSES)) {
+                var expressions = new ArrayList<>(ax.getClassExpressions());
+                for (OWLClassExpression expr : expressions) {
+                    if (restrictionConcernsQualityType(expr, quality, supers, objectSupers)) {
+                        return true;
+                    }
+                    if (expr.isOWLClass()) {
+                        IRI bearer = expr.asOWLClass().getIRI();
+                        if (reaches(quality, bearer, supers) && reaches(bearer, QUALITY_CLASS, supers)) {
+                            for (OWLClassExpression other : expressions) {
+                                if (other != expr && restrictionGivesValue(other, dataSupers, objectSupers)) {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             for (OWLObjectPropertyAssertionAxiom ax : ont.getAxioms(AxiomType.OBJECT_PROPERTY_ASSERTION)) {
                 IRI prop = propertyIri(ax.getProperty());
                 if (prop == null) {
                     continue;
                 }
                 if (reaches(prop, HAS_ASSOCIATED_QUALITY_VALUE_TYPE, objectSupers)
-                        && ax.getSubject().isNamed()) {
+                        && ax.getSubject().isNamed()
+                        && ax.getObject().isNamed()) {
                     IRI bearer = ax.getSubject().asOWLNamedIndividual().getIRI();
-                    if (reaches(quality, bearer, supers) && reaches(bearer, QUALITY_CLASS, supers)) {
+                    IRI valueType = ax.getObject().asOWLNamedIndividual().getIRI();
+                    if (reaches(quality, bearer, supers)
+                            && reaches(bearer, QUALITY_CLASS, supers)
+                            && reaches(valueType, QUALITY_VALUE, requiredSupers)) {
                         return true;
                     }
                 }
@@ -522,14 +558,14 @@ public final class UseRulesAudit {
         }
     }
 
-    private static Map<IRI, Set<IRI>> superclassGraph(OWLOntology ontology) {
+    private static Map<IRI, Set<IRI>> superclassGraph(OWLOntology ontology, boolean includeUnions) {
         var supers = new HashMap<IRI, Set<IRI>>();
         for (OWLOntology ont : ontology.getImportsClosure()) {
             for (OWLSubClassOfAxiom ax : ont.getAxioms(AxiomType.SUBCLASS_OF)) {
                 if (!ax.getSubClass().isOWLClass()) {
                     continue;
                 }
-                addAll(supers, ax.getSubClass().asOWLClass().getIRI(), namedClasses(ax.getSuperClass()));
+                addAll(supers, ax.getSubClass().asOWLClass().getIRI(), namedClasses(ax.getSuperClass(), includeUnions));
             }
             ont.getAxioms(AxiomType.EQUIVALENT_CLASSES).forEach(ax -> {
                 var expressions = new ArrayList<>(ax.getClassExpressions());
@@ -542,7 +578,7 @@ public final class UseRulesAudit {
                         if (other == expr) {
                             continue;
                         }
-                        addAll(supers, sub, namedClasses(other));
+                        addAll(supers, sub, namedClasses(other, includeUnions));
                     }
                 }
             });
@@ -579,25 +615,29 @@ public final class UseRulesAudit {
     }
 
     private static Set<IRI> namedClasses(OWLClassExpression expr) {
+        return namedClasses(expr, true);
+    }
+
+    private static Set<IRI> namedClasses(OWLClassExpression expr, boolean includeUnions) {
         var names = new HashSet<IRI>();
-        collectNamed(expr, names);
+        collectNamed(expr, includeUnions, names);
         return names;
     }
 
-    private static void collectNamed(OWLClassExpression expr, Set<IRI> names) {
+    private static void collectNamed(OWLClassExpression expr, boolean includeUnions, Set<IRI> names) {
         if (expr.isOWLClass()) {
             names.add(expr.asOWLClass().getIRI());
             return;
         }
         if (expr instanceof OWLObjectIntersectionOf and) {
             for (OWLClassExpression op : and.getOperands()) {
-                collectNamed(op, names);
+                collectNamed(op, includeUnions, names);
             }
             return;
         }
-        if (expr instanceof OWLObjectUnionOf or) {
+        if (includeUnions && expr instanceof OWLObjectUnionOf or) {
             for (OWLClassExpression op : or.getOperands()) {
-                collectNamed(op, names);
+                collectNamed(op, true, names);
             }
         }
     }
