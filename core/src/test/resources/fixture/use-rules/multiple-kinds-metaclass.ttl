@@ -1,0 +1,19 @@
+@prefix fix: <https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> .
+@prefix gufo: <http://purl.org/nemo/gufo#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://hiltonroscoe.com/ns/gufo/use-rules-fixture#> a owl:Ontology ;
+    owl:imports <http://purl.org/nemo/gufo#> .
+
+fix:SpecialKind a owl:Class , gufo:Type ;
+    rdfs:subClassOf gufo:Kind .
+
+fix:Document a owl:Class , fix:SpecialKind ;
+    rdfs:subClassOf gufo:FunctionalComplex .
+
+fix:Message a owl:Class , fix:SpecialKind ;
+    rdfs:subClassOf gufo:FunctionalComplex .
+
+fix:HybridRole a owl:Class , gufo:Role ;
+    rdfs:subClassOf fix:Document , fix:Message .

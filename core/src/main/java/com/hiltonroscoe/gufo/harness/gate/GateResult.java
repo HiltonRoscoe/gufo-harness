@@ -44,6 +44,10 @@ public record GateResult(
         if (reference != null) {
             sb.append("  ").append(reference).append('\n');
         }
+        if (!passed()) {
+            sb.append("  Remediation: triage with skills/ontology-inconsistency-triage/SKILL.md, ")
+                    .append("skills/ontologize-spec/SKILL.md, and gufo-harness/docs/gufo-use-rules.md.\n");
+        }
         return sb.toString();
     }
 
